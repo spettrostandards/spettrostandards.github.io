@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mio(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Tempi, storico, note e profilo: li legge e li scrive solo il proprietario.
+    // Solo i documenti che il sito usa davvero: profilo, sessioni e uno per pista.
+    match /utenti/{uid}/dati/{documento} {
+      allow read, delete: if mio(uid);
+      allow create, update: if mio(uid) && documento.matches('(profilo|sessioni|t-[a-z0-9]{2,6})');
+    }
+
+    // Classifica del sito: la leggono tutti, ognuno scrive solo la propria riga.
+    match /giocatori/{uid} {
+      allow read: if true;
+      allow delete: if mio(uid);
+      allow create, update: if mio(uid)
+        && request.resource.data.keys().hasOnly(['nick', 'code', 'avg', 'n', 'god', 'd'])
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 24
+        && request.resource.data.code is string && request.resource.data.code.size() < 4000
+        && request.resource.data.avg is number
+        && request.resource.data.n is int
+        && request.resource.data.god is int
+        && request.resource.data.d is string && request.resource.data.d.size() <= 10;
+    }
+  }
+}

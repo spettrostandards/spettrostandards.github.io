@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spettro Mario Kart Wii</title>
+<meta name="description" content="The Mario Kart Wii standards for all 32 tracks, with your PBs, a checklist, goals and comparisons with friends.">
+<meta property="og:title" content="Spettro, the Mario Kart Wii standards">
+<meta property="og:description" content="Type a time and see which standard it is worth. PBs, checklist, goals, rivals.">
+<meta property="og:image" content="https://spettrostandards.github.io/icone/copertina.png">
+<meta property="og:url" content="https://spettrostandards.github.io/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://spettrostandards.github.io/">
+<link rel="icon" href="icone/32.png" type="image/png">
+<link rel="apple-touch-icon" href="icone/180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07080B">
+<link rel="preload" href="css/font/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="css/font/michroma.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css?v=2a58e5ff">
+<link rel="stylesheet" href="css/pagine.css?v=2a58e5ff">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header id="top">
+  <a class="brand" href="#dashboard" aria-label="Spettro, go to the dashboard"><svg class="logo" viewBox="0 0 34 24" aria-hidden="true"><path d="M2 8v8" stroke="#8068FF"/><path d="M7 6v12" stroke="#19AFFE"/><path d="M12 4v16" stroke="#1EF7E5"/><path d="M16 2v20" stroke="#F7E602"/><path d="M21 3v18" stroke="#FF9B5A"/><path d="M25 5v14" stroke="#FF3B3B"/><path d="M29 1v22" stroke="#FF7BFD"/><path d="M32 0v24" stroke="#fff"/></svg><span>Spettro</span></a>
+  <button type="button" id="find" aria-label="Search the site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5.5 5.5"/></svg><span>Search track, standard or time</span><kbd>/</kbd></button>
+  <button type="button" id="add2" class="pri"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>New time</button>
+  <a id="me" href="#profile" aria-label="Profile"></a>
+  <div id="beam" aria-hidden="true"><i></i></div>
+</header>
+<nav id="rail" aria-label="Pages"></nav>
+<div id="page"><div id="banner" role="status" hidden></div>
+<main id="main" tabindex="-1"><div class="view"><h1>What standard is your time worth?</h1><p class="lead">Loading tracks and cutoffs.</p></div></main></div>
+<nav id="dock" aria-label="Main pages"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="flash" role="status" aria-live="assertive"></div>
+<script type="module" src="js/app.js?v=2a58e5ff"></script>
+</body>
+</html>
