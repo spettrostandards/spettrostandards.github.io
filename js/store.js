@@ -1,9 +1,9 @@
 // Dati del giocatore: ogni modifica passa da act(), che aggiorna lo schermo subito e poi salva.
 // Con un account i dati vanno nel cloud (adattatore in cloud.js); senza, restano su questo dispositivo.
-import * as C from './core.js?v=2a58e5ff';
-import { cloud } from './cloud.js?v=2a58e5ff';
+import * as C from './core.js?v=22a1184d';
+import { cloud } from './cloud.js?v=22a1184d';
 
-const LS = 'spettro.v1', PEND = 'spettro.pend', PREF = 'spettro.pref';
+const LS = 'spettro.v1', PEND = 'spettro.pend', PREF = 'spettro.pref', PUBS = 'spettro.pub';
 const ls = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
@@ -19,8 +19,9 @@ export const store = {
   user: null,            // {id, name, avatar}
   localLeft: null,       // dati rimasti sul dispositivo da unire all'account
   refused: null,         // utente entrato, ma l'account non fa aprire i suoi dati
-  players: null,         // giocatori pubblici: null = non disponibile
-  prefs: { cat: 0, kind: 'c', track: 'lc', ...(ls.get(PREF) || {}) },
+  pubError: '',          // perche' il profilo pubblico non si aggiorna
+  canFind: !!cloud.topPlayers, // si possono cercare gli altri giocatori
+  prefs: { cat: 0, kind: 'c', track: 'lc', avg: 'b', ...(ls.get(PREF) || {}) },
   t0: Date.now(),
   get view() { return this.demo || this.state; },
   /** Vero nei primi istanti, mentre l'account risponde: le pagine mostrano "carico" invece di "vuoto". */
@@ -31,6 +32,8 @@ export const on = (fn) => { subs.add(fn); return () => subs.delete(fn); };
 const emit = (what = 'data') => { for (const f of [...subs]) f(what); };
 
 export function pref(patch) { Object.assign(store.prefs, patch); ls.set(PREF, store.prefs); }
+/** Quali record contano nella media: vale per tutto il sito. */
+export function setAvg(which) { pref({ avg: which }); emit('avg'); }
 
 /* ---------- modifiche ---------- */
 
@@ -44,12 +47,13 @@ export function reduce(s, op) {
     case 'note': n.tracks = { ...s.tracks, [op.id]: { pb: {}, h: [], ...(s.tracks[op.id] || {}), note: op.note.slice(0, 2000) } }; touched.add('t-' + op.id); break;
     case 'track': n.tracks = { ...s.tracks }; if (op.track) n.tracks[op.id] = op.track; else delete n.tracks[op.id]; touched.add('t-' + op.id); break;
     case 'history.del': { const t = s.tracks[op.id]; if (!t) break; n.tracks = { ...s.tracks, [op.id]: { ...t, h: t.h.filter((x) => !(x.k === op.k && x.ms === op.ms && x.d === op.d)) } }; touched.add('t-' + op.id); break; }
-    case 'ghost': n.ghosts = { ...s.ghosts }; if (op.s) n.ghosts[op.id] = op.s; else delete n.ghosts[op.id]; touched.add(HEAD); break;
     case 'profile': n.profile = plain({ ...s.profile, ...op.patch }); touched.add(HEAD); break;
     case 'goal.add': n.goals = [...s.goals.filter((g) => g.id !== op.goal.id), op.goal]; touched.add(HEAD); break;
     case 'goal.del': n.goals = s.goals.filter((g) => g.id !== op.id); touched.add(HEAD); break;
     case 'rival.add': n.rivals = [...s.rivals.filter((r) => r.id !== op.rival.id), op.rival]; touched.add(HEAD); break;
     case 'rival.del': n.rivals = s.rivals.filter((r) => r.id !== op.id); touched.add(HEAD); break;
+    case 'friend.add': n.friends = [...s.friends.filter((f) => f.id !== op.friend.id), op.friend]; touched.add(HEAD); break;
+    case 'friend.del': n.friends = s.friends.filter((f) => f.id !== op.id); touched.add(HEAD); break;
     case 'session.save': n.sessions = [...s.sessions.filter((x) => x.id !== op.session.id), op.session].slice(-80); touched.add(SES); break;
     case 'session.del': n.sessions = s.sessions.filter((x) => x.id !== op.id); touched.add(SES); break;
     case 'replace': case 'merge': {
@@ -92,7 +96,7 @@ export function setTime(id, cat, kind, rec) {
   return { ...info, from, to: C.getPB(store.state, id, cat, kind), undo: () => act({ type: 'track', id, track: before }) };
 }
 
-const docOf = (d, s = store.state) => (d === HEAD ? { profile: s.profile, ghosts: s.ghosts, goals: s.goals, rivals: s.rivals } : d === SES ? { list: s.sessions } : s.tracks[d.slice(2)] || null);
+const docOf = (d, s = store.state) => (d === HEAD ? { profile: s.profile, ghosts: s.ghosts, goals: s.goals, rivals: s.rivals, friends: s.friends } : d === SES ? { list: s.sessions } : s.tracks[d.slice(2)] || null);
 
 function save() {
   if (store.mode === 'cloud') {
@@ -130,13 +134,25 @@ export const retry = () => {
 
 /* ---------- profilo pubblico ---------- */
 
+/** La riga pubblica: nome utente, bio e tempi. Nient'altro esce dal profilo. Il nome si salva minuscolo, cosi' si trova comunque lo si scriva. */
+export const publicCard = (s) => { const m = C.summary(s, 0); return { nick: C.userKey(s.profile.nick).slice(0, 24) || 'no name', code: C.encodeCard(s), avg: Math.round(m.avg * 100) / 100, n: m.n, god: m.byTier[0], d: C.dayOf() }; };
+export const isPublic = (p = store.state.profile) => p.pub === true && !!p.nick;
+/** Chi e' entrato e non ha ancora scelto nome utente e bio. */
+export const needsName = () => store.mode === 'cloud' && !!store.canPublish && !store.state.profile.card && !store.localLeft;
+
 let pubTimer = 0;
-export const publicCard = (s) => { const m = C.summary(s, 0); return { nick: s.profile.nick || 'No name', code: C.encodeCode(s), avg: Math.round(m.avg * 100) / 100, n: m.n, god: m.byTier[0], d: C.dayOf() }; };
 function publishSoon() {
   if (!cloud.publish || !store.canPublish) return;
   clearTimeout(pubTimer);
-  pubTimer = setTimeout(async () => { try { if (store.state.profile.pub) await cloud.publish(store.user.id, publicCard(store.state)); else if (store.players?.some((p) => p.id === store.user.id)) await cloud.publish(store.user.id, null); } catch { store.canPublish = false; emit('sync'); } }, 1500);
+  pubTimer = setTimeout(async () => {
+    const uid = store.user?.id; if (!uid || store.mode !== 'cloud') return;
+    const card = isPublic() ? publicCard(store.state) : null, sig = card ? JSON.stringify({ ...card, d: '' }) : '-', last = ls.get(PUBS);
+    // si scrive solo quando cambia qualcosa: ogni scrittura consuma la quota gratuita del database
+    if (last?.uid === uid && last.sig === sig) return;
+    try { await cloud.publish(uid, card); ls.set(PUBS, { uid, sig }); if (store.pubError) { store.pubError = ''; emit('sync'); } } catch (e) { store.pubError = e?.code || 'x'; emit('sync'); }
+  }, 1500);
 }
+export const retryPublic = () => { store.pubError = ''; ls.del(PUBS); publishSoon(); emit('sync'); };
 
 /* ---------- avvio ---------- */
 
@@ -146,7 +162,7 @@ function assemble(docs) {
   return C.sanitize({ ...raw, tracks: raw.tracks });
 }
 
-let stopWatch = null, stopPlayers = null;
+let stopWatch = null;
 function toLocal() {
   if (store.mode === 'local') return;
   store.mode = 'local'; store.user = null; queue.length = 0;
@@ -156,7 +172,7 @@ function toLocal() {
 
 function connect(user) {
   store.user = user; store.refused = null; store.slow = false;
-  stopWatch?.(); stopPlayers?.();
+  stopWatch?.();
   let first = true;
   const slow = setTimeout(() => { if (first) { store.slow = true; emit('sync'); } }, 10000);
   stopWatch = cloud.watch(user.id, (docs, fromCache) => {
@@ -173,24 +189,23 @@ function connect(user) {
         store.state = assemble(m); save();
       }
       for (const op of queue.splice(0)) act(op);
-      if (!C.isEmpty(local)) {
+      if (C.hasData(local)) {
         const cur = store.state, m = C.mergeStates(cur, local);
-        if (JSON.stringify(m.tracks) === JSON.stringify(cur.tracks) && JSON.stringify(m.ghosts) === JSON.stringify(cur.ghosts)) ls.del(LS);
-        else if (C.isEmpty(cur)) { act({ type: 'merge', state: local }); ls.del(LS); } else store.localLeft = local;
+        // si chiede solo se il dispositivo ha tempi diversi; amici, obiettivi e il resto si aggiungono da soli
+        if (!C.isEmpty(cur) && JSON.stringify(m.tracks) !== JSON.stringify(cur.tracks)) store.localLeft = local;
+        else { if (JSON.stringify(m) !== JSON.stringify(cur)) act({ type: 'merge', state: local }); ls.del(LS); }
       }
       store.sync = dirty.size ? 'saving' : 'saved';
-      emit('mode');
+      emit('mode'); publishSoon();
       return;
     }
     // arrivano modifiche da un altro dispositivo: non tocco cio' che sto ancora salvando
     const s = { ...next, tracks: { ...next.tracks } };
-    for (const d of dirty) { if (d === HEAD) Object.assign(s, { profile: store.state.profile, ghosts: store.state.ghosts, goals: store.state.goals, rivals: store.state.rivals }); else if (d === SES) s.sessions = store.state.sessions; else { const id = d.slice(2); if (store.state.tracks[id]) s.tracks[id] = store.state.tracks[id]; else delete s.tracks[id]; } }
+    for (const d of dirty) { if (d === HEAD) Object.assign(s, { profile: store.state.profile, ghosts: store.state.ghosts, goals: store.state.goals, rivals: store.state.rivals, friends: store.state.friends }); else if (d === SES) s.sessions = store.state.sessions; else { const id = d.slice(2); if (store.state.tracks[id]) s.tracks[id] = store.state.tracks[id]; else delete s.tracks[id]; } }
     if (flushing) return;
     if (JSON.stringify(s) !== JSON.stringify(store.state)) { store.state = s; emit('data'); }
   }, () => { clearTimeout(slow); if (first) { first = false; if (cloud.signIn) store.refused = user; toLocal(); } else { store.sync = 'error'; emit('sync'); } });
-  if (cloud.watchPlayers) stopPlayers = cloud.watchPlayers((list) => { store.players = list.map(cleanPlayer).filter(Boolean); emit('players'); }, () => { store.players = null; emit('players'); });
 }
-const cleanPlayer = (p) => { const d = C.decodeCode(p.code); return d.error ? null : { id: String(p.id), nick: String(p.nick || 'No name').slice(0, 24), code: p.code, avg: C.summary(d.state, 0).avg, n: C.summary(d.state, 0).n, d: typeof p.d === 'string' ? p.d.slice(0, 10) : '' }; };
 
 export function joinLocal(yes) {
   const l = store.localLeft; store.localLeft = null;
@@ -200,14 +215,14 @@ export function joinLocal(yes) {
 
 export async function boot(saved) {
   const local = C.sanitize(ls.get(LS));
-  if (!C.isEmpty(local) || Object.keys(local.profile).length) store.state = local;
-  if (saved?.demo) store.demo = C.virtualPlayers.esperti();
+  if (C.hasData(local)) store.state = local;
+  if (saved?.demo) store.demo = C.virtualPlayers.esempio();
   emit('data');
   setTimeout(() => { if (store.mode === 'boot') emit('mode'); }, 5100);
   try {
     await cloud.start({
       in: (user, { canPublish = false } = {}) => { store.canPublish = canPublish; store.mode = 'boot'; connect(user); },
-      out: () => { stopWatch?.(); stopPlayers?.(); stopWatch = stopPlayers = null; store.players = store.refused = null; if (store.mode === 'cloud') { store.state = C.sanitize(ls.get(LS)); dirty.clear(); } store.mode = 'x'; toLocal(); emit('data'); },
+      out: () => { stopWatch?.(); clearTimeout(pubTimer); stopWatch = null; store.refused = null; store.pubError = ''; if (store.mode === 'cloud') { store.state = C.sanitize(ls.get(LS)); dirty.clear(); } store.mode = 'x'; toLocal(); emit('data'); },
       none: () => toLocal(),
     });
   } catch { toLocal(); }
@@ -222,7 +237,7 @@ export const canRemove = () => !!cloud.deleteAccount && store.mode === 'cloud';
 export async function removeAccount() {
   const u = store.user;
   try {
-    await cloud.deleteAccount(u.id, () => { clearTimeout(timer); clearTimeout(pubTimer); stopWatch?.(); stopPlayers?.(); stopWatch = stopPlayers = null; dirty.clear(); ls.del(PEND); ls.del(LS); });
+    await cloud.deleteAccount(u.id, () => { clearTimeout(timer); clearTimeout(pubTimer); stopWatch?.(); stopWatch = null; dirty.clear(); ls.del(PEND); ls.del(LS); ls.del(PUBS); });
   } catch (e) { if (!stopWatch && store.user) { store.mode = 'boot'; connect(u); } throw e; }
 }
 
@@ -230,7 +245,7 @@ export async function removeAccount() {
 export async function wipe() {
   const before = store.state;
   act({ type: 'replace', state: C.emptyState() });
-  if (store.mode === 'cloud' && cloud.publish && store.canPublish) { try { await cloud.publish(store.user.id, null); } catch { /* niente */ } }
+  if (store.mode === 'cloud' && cloud.publish && store.canPublish) { try { await cloud.publish(store.user.id, null); ls.set(PUBS, { uid: store.user.id, sig: '-' }); } catch { /* niente */ } }
   return () => act({ type: 'replace', state: before });
 }
-export const demo = (yes) => { store.demo = yes ? C.virtualPlayers.esperti() : null; emit('demo'); };
+export const demo = (yes) => { store.demo = yes ? C.virtualPlayers.esempio() : null; emit('demo'); };

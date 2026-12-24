@@ -6,13 +6,14 @@ The Mario Kart Wii time trial standards for all 32 tracks, with your PBs, a chec
 
 - Type a time and see which standard it is worth, from Beginner D to God.
 - Tick off the 33 levels on every track, for the course and for the lap.
-- Works without an account. Sign in with Google to find your times on any device.
+- See your average for the 3-lap times, for the single laps, or for both.
+- Search for other players by username, add them as friends and see all their times.
+- Works without an account. Sign in with Google to choose a username and find your times on any device.
 
 ## Where the data comes from
 
 - Standards and archive counts: [Mario Kart Wii Players' Page](https://www.mariokartplayers.com/mkw/), from its [public data](https://github.com/MKW-Players-Page/mkwpp-api).
 - World records: [mkwrs.com](https://mkwrs.com/mkwii/).
-- Staff ghosts: StrategyWiki and the community ghost table.
 
 ## How it is made
 

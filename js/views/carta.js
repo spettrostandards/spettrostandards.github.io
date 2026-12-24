@@ -1,9 +1,9 @@
-import * as C from '../core.js?v=2a58e5ff';
-import { TRACKS } from '../data.js?v=2a58e5ff';
-import { store } from '../store.js?v=2a58e5ff';
-import * as U from '../ui.js?v=2a58e5ff';
-import * as P from '../parts.js?v=2a58e5ff';
-import { extras } from '../cloud.js?v=2a58e5ff';
+import * as C from '../core.js?v=22a1184d';
+import { TRACKS } from '../data.js?v=22a1184d';
+import { store } from '../store.js?v=22a1184d';
+import * as U from '../ui.js?v=22a1184d';
+import * as P from '../parts.js?v=22a1184d';
+import { extras } from '../cloud.js?v=22a1184d';
 const { $ } = U;
 const st = { kind: 'both' };
 
@@ -38,7 +38,7 @@ export async function drawCard(cv, s, cat = 0) {
   g.fillStyle = col; fit(L.name, 104, W - 120); g.fillText(L.name, 56, 312);
   g.font = txt(30); g.fillStyle = '#A4ADBA'; g.fillText(`Average ${U.num(m.avg, 2)} over 64 Mario Kart Wii records`, 60, 370);
   // cifre
-  [[`${m.n}/64`, 'times'], [String(m.byTier[0]), 'God'], [String(m.upTo[16]), 'Hero or better'], [`${m.ghosts.beaten}/32`, 'ghosts beaten']].forEach(([a, b], i) => { const x = 60 + i * 246; g.fillStyle = '#F1F4F8'; g.font = wide(38); g.fillText(a, x, 440); g.fillStyle = '#A4ADBA'; g.font = txt(26); g.fillText(b, x, 476); });
+  [[`${m.n}/64`, 'times'], [String(m.byTier[0]), 'God'], [String(m.upTo[16]), 'Hero or better'], [String(m.upTo[20]), 'Expert or better']].forEach(([a, b], i) => { const x = 60 + i * 246; g.fillStyle = '#F1F4F8'; g.font = wide(38); g.fillText(a, x, 440); g.fillStyle = '#A4ADBA'; g.font = txt(26); g.fillText(b, x, 476); });
   // spettrogramma in due colonne
   const y0 = 524, rh = 41;
   TRACKS.forEach((t, i) => { const cx = i < 16 ? 60 : 560, y = y0 + (i % 16) * rh; g.fillStyle = '#F1F4F8'; g.font = txt(22, 700); g.fillText(t.a, cx, y + 23); strip(g, cx + 84, y, 376, 13, C.cutsFor(t.id, cat, 'c'), C.getPB(s, t.id, cat, 'c'), P.wrOf(t, cat, 'c')); strip(g, cx + 84, y + 17, 376, 13, C.cutsFor(t.id, cat, 'l'), C.getPB(s, t.id, cat, 'l')); });

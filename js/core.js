@@ -1,6 +1,6 @@
 // Motore di Spettro: tempi, standard, medie, obiettivi, ricerca, importazione, codice amico.
 // Nessun accesso alla pagina qui dentro: si prova con Node (test/core.test.mjs).
-import { TRACKS, STD, COUNTS } from './data.js?v=2a58e5ff';
+import { TRACKS, STD, COUNTS } from './data.js?v=22a1184d';
 
 /* ---------- livelli ---------- */
 
@@ -154,7 +154,7 @@ export const ZONES = { z0: Z0, zw: ZW };
 
 /* ---------- stato del giocatore ---------- */
 
-export const emptyState = () => ({ v: 1, profile: {}, tracks: {}, ghosts: {}, goals: [], rivals: [], sessions: [] });
+export const emptyState = () => ({ v: 1, profile: {}, tracks: {}, ghosts: {}, goals: [], rivals: [], friends: [], sessions: [] });
 
 export const slot = (cat, kind) => `${cat}${kind}`;
 
@@ -190,32 +190,14 @@ export function summary(state, cat = 0) {
   }
   const byTier = TIERS.map((_, t) => byLevel.reduce((a, c, i) => a + (LEVELS[i].t === t ? c : 0), 0));
   const upTo = []; byLevel.reduce((a, c, i) => (upTo[i] = a + c), 0);
-  const ghosts = ghostSummary(state);
-  return { n, missing: 64 - n, avg: sum / 64, avgC: sumC / 32, avgL: sumL / 32, byLevel, byTier, upTo, total, totalN, rows, ghosts,
+  const mean = (which) => { const r = which === 'b' ? rows : rows.filter((x) => x.kind === which), h = r.filter((x) => x.has), add = (l) => l.reduce((a, x) => a + x.lv, 0); return { avg: add(r) / r.length, n: h.length, of: r.length, has: h.length ? add(h) / h.length : null }; };
+  return { n, missing: 64 - n, avg: sum / 64, avgC: sumC / 32, avgL: sumL / 32, byLevel, byTier, upTo, total, totalN, rows,
+    // la media si puo' guardare su tutto (b), solo sulle gare (c) o solo sui giri (l)
+    by: { b: mean('b'), c: mean('c'), l: mean('l') },
     // media sui soli tempi inseriti: piu' utile a chi ha appena iniziato
     avgHas: n ? rows.reduce((a, r) => a + (r.has ? r.lv : 0), 0) / n : null };
 }
 export const levelName = (x) => LEVELS[Math.max(0, Math.min(33, Math.round(x)))];
-
-/* ---------- Expert Staff Ghost ---------- */
-
-/** 0 da sbloccare, 1 sbloccato, 2 battuto. Vale il migliore tra il tempo e la spunta a mano. */
-export function ghostState(state, id) {
-  const t = trackById[id], man = state.ghosts?.[id] || 0;
-  const pb = getPB(state, id, 2, 'c');
-  const auto = pb?.ms == null ? 0 : pb.ms < t.gx.ms ? 2 : pb.ms <= t.un ? 1 : 0;
-  return { s: Math.max(man, auto), auto, man, ms: pb?.ms ?? null };
-}
-export function ghostSummary(state) {
-  let unlocked = 0, beaten = 0;
-  for (const t of TRACKS) { const g = ghostState(state, t.id).s; if (g) unlocked++; if (g === 2) beaten++; }
-  return { unlocked, beaten };
-}
-export const REWARDS = [
-  { n: 1, what: 'Rally Romper', us: 'Tiny Titan', kind: 'kart' }, { n: 4, what: 'Funky Kong', kind: 'character' },
-  { n: 8, what: 'Baby Luigi', kind: 'character' }, { n: 12, what: 'Torpedo', us: 'Spear', kind: 'bike' },
-  { n: 24, what: 'B Dasher Mk. 2', us: 'Sprinter', kind: 'kart' }, { n: 32, what: 'Mii Outfit B', kind: 'character' },
-];
 
 /* ---------- rarita' e posizione stimata ---------- */
 
@@ -345,10 +327,13 @@ export function mergeStates(a, b) {
   for (const [id, t] of Object.entries(b.tracks || {})) out.tracks[id] = mergeTrack(out.tracks[id], t);
   for (const [id, g] of Object.entries(b.ghosts || {})) out.ghosts[id] = Math.max(out.ghosts[id] || 0, g);
   const by = (l, m) => { const s = new Set((l || []).map((x) => x.id)); return [...(l || []), ...(m || []).filter((x) => !s.has(x.id))]; };
-  out.goals = by(a.goals, b.goals); out.rivals = by(a.rivals, b.rivals); out.sessions = by(a.sessions, b.sessions);
+  out.goals = by(a.goals, b.goals); out.rivals = by(a.rivals, b.rivals); out.friends = by(a.friends, b.friends); out.sessions = by(a.sessions, b.sessions);
   return out;
 }
-export const isEmpty = (s) => !Object.values(s.tracks).some((t) => Object.keys(t.pb || {}).length) && !Object.keys(s.ghosts || {}).length;
+/** Nessun tempo e nessuno standard segnato. */
+export const isEmpty = (s) => !Object.values(s.tracks).some((t) => Object.keys(t.pb || {}).length);
+/** C'e' qualcosa da conservare, anche se non sono tempi. */
+export const hasData = (s) => ['profile', 'tracks', 'ghosts', 'goals', 'rivals', 'friends', 'sessions'].some((k) => Object.keys(s[k] || {}).length > 0);
 
 // controller salvati quando il sito era in italiano
 const PADS = { 'Wiimote e Nunchuk': 'Wii Remote and Nunchuk', 'Controller GameCube': 'GameCube Controller', Altro: 'Other' };
@@ -359,7 +344,7 @@ export function sanitize(raw) {
   const msOk = (x) => Number.isInteger(x) && x > 1000 && x < 1000000;
   if (!raw || typeof raw !== 'object') return s;
   const p = raw.profile || {};
-  s.profile = clean({ nick: str(p.nick, 24), mii: str(p.mii, 10), fc: str(p.fc, 20), pad: PADS[p.pad] || str(p.pad, 40), main: str(p.main, 40), region: ['PAL', 'NTSC'].includes(p.region) ? p.region : undefined, names: p.names === 'it' ? 'it' : undefined, cat: [0, 1, 2].includes(p.cat) ? p.cat : undefined, pub: p.pub === true ? true : undefined, bio: str(p.bio, 160) });
+  s.profile = clean({ nick: str(p.nick, 24), mii: str(p.mii, 10), fc: str(p.fc, 20), pad: PADS[p.pad] || str(p.pad, 40), main: str(p.main, 40), region: ['PAL', 'NTSC'].includes(p.region) ? p.region : undefined, names: p.names === 'it' ? 'it' : undefined, cat: [0, 1, 2].includes(p.cat) ? p.cat : undefined, pub: p.pub === true ? true : undefined, bio: cleanBio(p.bio) || undefined, card: p.card === 1 ? 1 : undefined });
   for (const [id, t] of Object.entries(raw.tracks || {})) {
     if (!trackById[id] || !t || typeof t !== 'object') continue;
     const pb = {}, h = [];
@@ -372,9 +357,11 @@ export function sanitize(raw) {
     const note = str(t.note, 2000) || '';
     if (Object.keys(pb).length || h.length || note) s.tracks[id] = { pb, h, note };
   }
+  // spunte dei ghost di una versione passata: il sito non le mostra piu', ma non le cancella
   for (const [id, g] of Object.entries(raw.ghosts || {})) if (trackById[id] && (g === 1 || g === 2)) s.ghosts[id] = g;
   for (const g of Array.isArray(raw.goals) ? raw.goals.slice(0, 200) : []) if (g && trackById[g.track] && ['c', 'l'].includes(g.kind) && Number.isInteger(g.lv) && g.lv >= 0 && g.lv < 33) s.goals.push({ id: String(g.id).slice(0, 40), track: g.track, kind: g.kind, cat: [0, 1, 2].includes(g.cat) ? g.cat : 0, lv: g.lv, d: day(g.d), done: day(g.done) || null });
   for (const r of Array.isArray(raw.rivals) ? raw.rivals.slice(0, 50) : []) if (r && typeof r.code === 'string' && r.code.length < 4000) s.rivals.push({ id: String(r.id).slice(0, 40), name: str(r.name, 24) || 'Rival', code: r.code, d: day(r.d) });
+  for (const f of Array.isArray(raw.friends) ? raw.friends.slice(0, 300) : []) if (f && typeof f.id === 'string' && /^[\w-]{1,128}$/.test(f.id) && !s.friends.some((x) => x.id === f.id)) s.friends.push({ id: f.id, name: str(f.name, 24) || 'Player', d: day(f.d) });
   for (const x of Array.isArray(raw.sessions) ? raw.sessions.slice(-80) : []) if (x && trackById[x.track] && Array.isArray(x.tries)) s.sessions.push({ id: String(x.id).slice(0, 40), track: x.track, cat: [0, 1, 2].includes(x.cat) ? x.cat : 0, kind: x.kind === 'l' ? 'l' : 'c', lv: Number.isInteger(x.lv) ? x.lv : null, d: day(x.d), t0: Number(x.t0) || 0, t1: Number(x.t1) || 0, resets: Number(x.resets) || 0, tries: x.tries.filter(msOk).slice(0, 400) });
   return s;
 }
@@ -398,8 +385,7 @@ export function encodeCode(state) {
     const v = r.ms != null ? r.ms : 0x800000 | r.lv;
     recs.push((v >> 16) & 255, (v >> 8) & 255, v & 255);
   });
-  const gh = new Uint8Array(8);
-  TRACKS.forEach((t, i) => { gh[i >> 2] |= ghostState(state, t.id).s << ((i & 3) * 2); });
+  const gh = new Uint8Array(8); // una volta qui c'erano i ghost: il posto resta, cosi' i codici vecchi si leggono ancora
   const body = [1, name.length, ...name, ...bits, ...gh, ...recs], c = crc(body);
   return 'SPETTRO-' + toB64([...body, c >> 8, c & 255]);
 }
@@ -413,15 +399,47 @@ export function decodeCode(text) {
   if (body[0] !== 1) return { error: 'This code comes from a newer version of the site.' };
   let p = 2 + body[1];
   const nick = new TextDecoder().decode(new Uint8Array(body.slice(2, p)));
-  const bits = body.slice(p, p + 24), gh = body.slice(p + 24, p + 32); p += 32;
+  const bits = body.slice(p, p + 24); p += 32;
   const s = emptyState(); s.profile.nick = nick;
   SLOTS.forEach(([id, k], i) => {
     if (!(bits[i >> 3] & (1 << (i & 7)))) return;
     const v = (body[p] << 16) | (body[p + 1] << 8) | body[p + 2]; p += 3;
     ((s.tracks[id] ||= { pb: {}, h: [], note: '' }).pb)[k] = v & 0x800000 ? { lv: v & 63 } : { ms: v };
   });
-  TRACKS.forEach((t, i) => { const g = (gh[i >> 2] >> ((i & 3) * 2)) & 3; if (g) s.ghosts[t.id] = g; });
   return { state: sanitize(s) };
+}
+
+/* ---------- profilo pubblico: nome utente, bio e tempi in una riga ---------- */
+
+const NAME_OK = /^[\p{L}\p{N}_.-]+$/u, RESERVED = ['admin', 'administrator', 'moderator', 'spettro', 'nintendo', 'support'];
+/** Come si confrontano e si cercano i nomi: senza differenza tra maiuscole e minuscole. */
+export const userKey = (s) => String(s ?? '').normalize('NFC').trim().toLowerCase();
+/** Vuoto se il nome utente va bene, altrimenti che cosa non va. */
+export function nameError(s) {
+  const n = String(s ?? '').normalize('NFC').trim(), len = [...n].length;
+  if (len && !NAME_OK.test(n)) return /\s/.test(n) ? 'No spaces: use a dot, a dash or an underscore' : 'Only letters, numbers, dots, dashes and underscores';
+  if (len < 3) return 'At least 3 characters';
+  if (len > 20) return 'At most 20 characters';
+  if (!/[\p{L}\p{N}]/u.test(n)) return 'Use at least one letter or number';
+  if (RESERVED.includes(userKey(n))) return 'This name is not available';
+  return '';
+}
+/** Il nome utente piu' vicino a un testo libero, da proporre. */
+export const nameFrom = (s) => [...String(s ?? '').normalize('NFC').trim().replace(/\s+/g, '_')].filter((c) => NAME_OK.test(c)).slice(0, 20).join('');
+export const BIO_MAX = 160;
+/** Bio su una riga, senza caratteri invisibili che cambiano verso o nascondono il testo, ne' accenti impilati che escono dalla riga. */
+export const cleanBio = (s) => (typeof s === 'string' ? [...s.slice(0, 2000).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/(\p{M}{4})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, BIO_MAX).join('').trim() : '');
+
+/** Il codice amico piu' la bio, dopo un punto: chi legge solo il codice la ignora. */
+export function encodeCard(state) {
+  const bio = cleanBio(state.profile.bio);
+  return encodeCode(state) + (bio ? '.' + toB64([...new TextEncoder().encode(JSON.stringify({ b: bio }))]) : '');
+}
+export function decodeCard(text) {
+  const d = decodeCode(text); if (d.error) return d;
+  const m = String(text).match(/\.([A-Za-z0-9_-]{4,1600})$/); let x = null;
+  if (m) { try { x = JSON.parse(new TextDecoder().decode(new Uint8Array(fromB64(m[1]) || []))); } catch { /* bio rovinata: resta vuota */ } }
+  return { state: d.state, bio: cleanBio(x?.b) };
 }
 
 /* ---------- giocatori virtuali per i confronti ---------- */
@@ -432,10 +450,16 @@ const virtual = (nick, f) => {
   return s;
 };
 export const virtualPlayers = {
-  esperti: () => virtual('Expert Staff Ghosts', (t, k) => (k === 'c' ? t.gx.ms : Math.min(...t.gx.l))),
-  normali: () => virtual('Normal Staff Ghosts', (t, k) => (k === 'c' ? t.gn.ms : Math.min(...t.gn.l))),
   wr: () => virtual('World records', (t, k) => (k === 'c' ? t.wr[0][0] : null)),
   livello: (lv) => virtual(`All ${LEVELS[lv].name}`, (t, k) => STD[`${t.id}-0${k}`][lv]),
+  /** Giocatore inventato, sempre uguale: serve solo a far vedere il sito pieno. */
+  esempio: () => {
+    let r = 20261224; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    return virtual('Sample player', (t, k) => {
+      const cuts = STD[`${t.id}-0${k}`], lv = Math.max(1, Math.min(31, Math.round(15 + (t.cup - 3.5) * 0.7 + (rnd() - 0.5) * 11 - (k === 'l' ? 1 : 0))));
+      return Math.round(cuts[lv] - (cuts[lv] - cuts[lv - 1]) * rnd() * 0.9);
+    });
+  },
 };
 
 /* ---------- nomi e ricerca ---------- */
@@ -477,13 +501,13 @@ export const PAGES = [
   // titolo e parole che portano alla pagina; le italiane in fondo non si vedono, ma chi le scrive trova lo stesso
   ['dashboard', 'Dashboard', 'home start summary average spectrogram plancia'], ['standards', 'Standards', 'cutoffs times table levels tiers list soglie'],
   ['tracks', 'Tracks', 'courses circuits cups list piste'], ['pb', 'My PBs', 'personal best records times enter mine tempi'],
-  ['checklist', 'Checklist', 'ticks done to do completion spunte'], ['ghosts', 'Expert Staff Ghosts', 'unlock nintendo staff fantasmi'],
+  ['checklist', 'Checklist', 'ticks done to do completion spunte'],
   ['goals', 'Goals', 'next targets plan challenge obiettivi'], ['calculator', 'Calculator', 'pace laps splits convert time average calcolatore'],
   ['training', 'Training', 'session attempts practice consistency allenamento'], ['stats', 'Statistics', 'charts distribution trend weak strong points statistiche'],
   ['history', 'History', 'log diary dates past storico'], ['trophies', 'Trophies', 'medals achievements trofei'],
-  ['rivals', 'Rivals', 'compare friends code challenge leaderboard rivali'], ['card', 'Player card', 'image share picture carta'],
+  ['friends', 'Friends', 'players users people search add find username profile leaderboard ranking amici utenti giocatori classifica'], ['rivals', 'Rivals', 'compare code challenge versus gap rivali'], ['card', 'Player card', 'image share picture carta'],
   ['coach', 'Coach', 'advice ai claude help'], ['import', 'Import and export', 'csv photo backup paste file json importa'],
-  ['guide', 'Guide', 'help how it works explanation categories sources faq guida'], ['profile', 'Profile', 'account google name mii friend code settings profilo'],
+  ['guide', 'Guide', 'help how it works explanation categories sources faq guida'], ['profile', 'Profile', 'account google name username bio public mii friend code settings profilo'],
 ];
 
 /** Ricerca unica: piste, soglie, tempi da valutare, livelli, pagine. */
@@ -603,7 +627,6 @@ export function achievements(state, cat = 0) {
     const ts = TRACKS.filter((t) => t.cup === i), n = ts.reduce((a, t) => a + (lvOf[t.id + 'c'] <= 20) + (lvOf[t.id + 'l'] <= 20), 0);
     add('Cups', `coppa-${c.id}`, `Expert ${c.en}`, `Course and lap at Expert D or better on every ${c.en} track`, n, 8, 5);
   });
-  for (const [n, tier] of [[1, 8], [8, 7], [16, 6], [32, 5]]) add('Expert Staff Ghosts', `ghost-${n}`, n === 1 ? 'Ghost catcher' : n === 32 ? 'No ghosts left' : `${n} ghosts`, n === 1 ? 'Beat one Expert Staff Ghost' : `Beat ${n} Expert Staff Ghosts`, s.ghosts.beaten, n, tier);
   const days = new Set(h.map((x) => x.d)), ses = state.sessions || [], tries = ses.reduce((a, x) => a + x.tries.length, 0);
   add('Consistency', 'giorni7', 'Seven days', 'Set a PB on 7 different days', days.size, 7, 7);
   add('Consistency', 'giorni30', 'Thirty days', 'Set a PB on 30 different days', days.size, 30, 4);

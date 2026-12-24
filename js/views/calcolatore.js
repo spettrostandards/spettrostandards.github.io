@@ -1,9 +1,9 @@
-import * as C from '../core.js?v=2a58e5ff';
-import { TRACKS } from '../data.js?v=2a58e5ff';
-import { store } from '../store.js?v=2a58e5ff';
-import * as U from '../ui.js?v=2a58e5ff';
-import * as P from '../parts.js?v=2a58e5ff';
-import { tool } from './plancia.js?v=2a58e5ff';
+import * as C from '../core.js?v=22a1184d';
+import { TRACKS } from '../data.js?v=22a1184d';
+import { store } from '../store.js?v=22a1184d';
+import * as U from '../ui.js?v=22a1184d';
+import * as P from '../parts.js?v=22a1184d';
+import { tool } from './plancia.js?v=22a1184d';
 const { $ } = U;
 
 /** Tempo che su un'altra pista vale esattamente lo stesso punto della scala. */

@@ -1,10 +1,10 @@
-import * as C from '../core.js?v=2a58e5ff';
-import { TRACKS, META, TOP } from '../data.js?v=2a58e5ff';
-import { REGOLE } from '../regole.js?v=2a58e5ff';
-import { store, pref, act } from '../store.js?v=2a58e5ff';
-import * as U from '../ui.js?v=2a58e5ff';
-import * as P from '../parts.js?v=2a58e5ff';
-import { openTime, confirmBox, saveTime } from '../dialogs.js?v=2a58e5ff';
+import * as C from '../core.js?v=22a1184d';
+import { TRACKS, META, TOP } from '../data.js?v=22a1184d';
+import { REGOLE } from '../regole.js?v=22a1184d';
+import { store, pref, act } from '../store.js?v=22a1184d';
+import * as U from '../ui.js?v=22a1184d';
+import * as P from '../parts.js?v=22a1184d';
+import { openTime, confirmBox, saveTime } from '../dialogs.js?v=22a1184d';
 const { $, $$, esc } = U;
 
 export const piste = {
@@ -53,23 +53,21 @@ export const pista = {
     el.innerHTML = `<nav class="pn" aria-label="Nearby tracks"><a href="#track-${prev.id}">${U.icon('sx')}${prev.a}</a><a href="#tracks">${U.cupIcon(t.cup)}${C.CUPS[t.cup].en}</a><a href="#track-${next.id}">${next.a}${U.icon('dx')}</a></nav>
       <header class="ph"><div><h1>${U.tn(t)}</h1><p>${t.a} · ${t.con ? 'Retro track' : 'Wii track'}${U.names.lang === 'it' ? ` · ${esc(C.trackName(t, 'en'))}` : ''}</p></div></header><div class="bar-f">${U.kindSeg(kind)}${U.catSeg(cat, t.cats)}</div><div id="pt-b"></div>`;
     const draw = () => {
-      const s = store.view, cuts = C.cutsFor(t.id, cat, kind), pb = C.getPB(s, t.id, cat, kind), wr = P.wrOf(t, cat, kind), gx = kind === 'c' ? t.gx.ms : Math.min(...t.gx.l), gn = kind === 'c' ? t.gn.ms : Math.min(...t.gn.l);
+      const s = store.view, cuts = C.cutsFor(t.id, cat, kind), pb = C.getPB(s, t.id, cat, kind), wr = P.wrOf(t, cat, kind);
       const n = pb?.ms ? C.nextTarget(cuts, pb.ms) : null, nt = pb?.ms ? C.nextTier(cuts, pb.ms) : null, key = C.stdKey(t.id, cat, kind), rk = pb?.ms ? C.estimateRank(t.id, cat, kind, pb.ms) : null;
       const h = (s.tracks[t.id]?.h || []).filter((x) => x.k[1] === kind && +x.k[0] <= cat), url = U.safeUrl(pb?.v), k = kind === 'c' ? 'course' : 'lap';
-      const marks = [{ ms: gx, label: 'Ghost', cls: 'low' }]; if (wr) marks.push({ ms: wr, label: 'WR', cls: 'low' });
+      const marks = wr ? [{ ms: wr, label: 'WR', cls: 'low' }] : [];
       const own = +key.split('-')[1][0] === cat;
       $('#pt-b', el).innerHTML = `<section class="hero2"><div class="now">${pb ? `<p>Your ${kind === 'c' ? 'course time' : 'best lap'}</p><strong class="huge">${pb.ms ? C.fmt(pb.ms) : 'No time'}</strong><p><b class="verdict" style="--c:${U.tierColor(pb.lv)}">${C.LEVELS[pb.lv].name}</b></p><p class="hint">${[pb.d && `Set on ${U.day(pb.d)}`, pb.ch && esc(pb.ch), pb.ve && esc(pb.ve), pb.cat !== cat && `${U.catName(pb.cat)} category`].filter(Boolean).join(' · ')}</p>${pb.n ? `<p class="hint">${esc(pb.n)}</p>` : ''}` : `<p>No ${k} time yet</p><strong class="huge off">–:––.–––</strong><p class="hint">${C.fmt(cuts[32])} is enough for Beginner D.</p>`}
         <div class="row"><button type="button" class="pri" data-new>${pb ? 'New time' : 'Enter your time'}</button>${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${U.icon('link')}Video or ghost</a>` : ''}${pb && !store.demo && pb.cat === cat ? `<button type="button" class="ib" data-del aria-label="Remove this time">${U.icon('cestino')}</button>` : ''}</div></div>
         <dl class="facts">${n ? `<div><dt>Next standard</dt><dd>${U.lv(n.lv)}<b>${C.fmt(n.cut)}</b><small>${C.fmtGap(n.gap, false)} to go</small></dd></div>` : ''}${nt && nt.lv !== n?.lv ? `<div><dt>Next tier</dt><dd>${U.lv(nt.lv)}<b>${C.fmt(nt.cut)}</b><small>${C.fmtGap(nt.gap, false)} to go</small></dd></div>` : ''}${rk && !rk.tail ? `<div><dt>Estimated rank</dt><dd><b>${U.ord(rk.rank)}</b><small>of ${U.num(rk.of)} in the archive</small></dd></div>` : ''}
           <div><dt>God</dt><dd><b>${C.fmt(cuts[0])}</b><small>reached by ${P.pct(C.rarity(key, 0))}</small></dd></div>
-          ${wr ? `<div><dt>World record</dt><dd><b>${C.fmt(wr)}</b><small>${U.day((t.wr[cat] || t.wr[0])[1])}</small></dd></div>` : `<div><dt>Best lap in the archive</dt><dd><b>${C.fmt(TOP[key])}</b><small>as of ${U.day(META.countsDate)}</small></dd></div>`}
-          <div><dt>Expert Staff Ghost</dt><dd><b>${C.fmt(gx)}</b><small>worth ${C.LEVELS[C.levelOf(cuts, gx)].name}</small></dd></div></dl></section>
+          ${wr ? `<div><dt>World record</dt><dd><b>${C.fmt(wr)}</b><small>${U.day((t.wr[cat] || t.wr[0])[1])}</small></dd></div>` : `<div><dt>Best lap in the archive</dt><dd><b>${C.fmt(TOP[key])}</b><small>as of ${U.day(META.countsDate)}</small></dd></div>`}</dl></section>
         <div class="bleed">${U.spectrum(cuts, pb?.ms ?? (pb ? cuts[pb.lv] : null), { wr, marks, label: 'You' })}</div>
         ${own ? '' : `<p class="note">The Players' Page has no separate ${U.catName(cat)} cutoffs here: the ${U.catName(+key.split('-')[1][0])} ones apply.</p>`}
         <section class="cols"><div><h2>All the cutoffs</h2>${P.ladder(t.id, cat)}</div><div>
           ${h.length ? `<h2>Your PBs over time</h2>${pbChart(h, t.id, cat, kind)}<ul class="lst">${[...h].sort((a, b) => a.ms - b.ms).slice(0, 30).map((x) => `<li><span><b>${C.fmt(x.ms)}</b><small>${U.day(x.d)}</small></span>${U.lv(C.levelOf(cuts, x.ms))}</li>`).join('')}</ul>` : ''}
           <h2>The pace to hold</h2><p class="lead">The average lap you need to reach each tier over the whole course.</p>${pace(t, cat, C.getPB(s, t.id, cat, 'l'))}
-          <h2>Nintendo's ghosts</h2><table class="mini"><thead><tr><th scope="col">Ghost</th><th scope="col">Total</th><th scope="col">Laps</th></tr></thead><tbody><tr><th scope="row">Staff</th><td>${C.fmt(t.gn.ms)}</td><td>${t.gn.l.map((x) => C.fmt(x)).join(' · ')}</td></tr><tr><th scope="row">Expert</th><td>${C.fmt(t.gx.ms)}</td><td>${t.gx.l.map((x) => C.fmt(x)).join(' · ')}</td></tr></tbody></table><p class="hint">The Expert ghost uses ${t.gx.c} on the ${t.gx.v}${t.gx.u ? ` (${t.gx.u} in the American version)` : ''}${t.gx.au ? ', with automatic drift' : ''}. It unlocks at about ${C.fmt(t.un)}.</p>
           <h2>What is allowed here</h2>${rules(t)}
           <h2>Notes</h2><label class="vh" for="pt-n">Notes on this track</label><textarea id="pt-n" rows="5" maxlength="2000" placeholder="Lines, where to use your mushrooms, mistakes to avoid">${esc(s.tracks[t.id]?.note || '')}</textarea></div></section>`;
       const ta = $('#pt-n', el); ta.onchange = () => { act({ type: 'note', id: t.id, note: ta.value }); U.toast('Notes saved'); };

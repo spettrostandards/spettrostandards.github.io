@@ -1,6 +1,6 @@
 // Pezzi di interfaccia riusati da tutte le pagine: icone, strisce, spettro grande, etichette, date.
-import * as C from './core.js?v=2a58e5ff';
-import { TRACKS } from './data.js?v=2a58e5ff';
+import * as C from './core.js?v=22a1184d';
+import { TRACKS } from './data.js?v=22a1184d';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const $ = (s, el = document) => el.querySelector(s);
@@ -16,13 +16,13 @@ const P = {
   tracks: '<path d="M7 4h7a5 5 0 0 1 0 10h-4a3 3 0 0 0 0 6h9"/><circle cx="5" cy="4" r="1.6"/><circle cx="20" cy="20" r="1.6"/>',
   pb: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l3 2M10 2.5h4M12 2.5v3"/>',
   checklist: '<path d="M4 6.5 6 8.5 9.5 4.5M4 16.5l2 2 3.5-4M13 6.5h7M13 16.5h7"/>',
-  ghosts: '<path d="M5 20V11a7 7 0 0 1 14 0v9l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2zM9.5 11v1.5M14.5 11v1.5"/>',
   goals: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>',
   calculator: '<path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16.5h2M14 16.5h2"/>',
   training: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   history: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2"/>',
   trophies: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.5 5 4 5M17 6h3.500c0 3-1.500 5-4 5M12 15v3M8 20.500h8"/>',
+  friends: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.4-4 2.700-5.500 6.500-5.500s6.100 1.500 6.500 5.500M15.500 5.200a3.500 3.500 0 0 1 0 6.600M17.500 14.300c2.400.6 3.700 2.200 4 5.200"/>',
   rivals: '<path d="M4 4l16 16M20 4 4 20M4 9V4h5M20 9V4h-5"/>',
   card: '<path d="M5 3h14v18H5zM8.500 7h7M8.500 17h7"/><circle cx="12" cy="12" r="2.200"/>',
   coach: '<path d="M4 5h16v11h-8l-5 4v-4H4zM8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01"/>',
@@ -33,6 +33,7 @@ const P = {
   piu: '<path d="M12 4v16M4 12h16"/>', menu: '<path d="M4 6h16M4 12h16M4 18h10"/>', x: '<path d="M5 5l14 14M19 5 5 19"/>',
   giu: '<path d="m6 9 6 6 6-6"/>', dx: '<path d="m9 5 7 7-7 7"/>', sx: '<path d="m15 5-7 7 7 7"/>', ok: '<path d="m4 12.500 5.500 5.500L20 6.500"/>',
   cestino: '<path d="M4 6.500h16M9 6V3.500h6V6M6.500 6.500 7.500 21h9l1-14.500M10 10.500v6M14 10.500v6"/>', copia: '<path d="M8 8h12v13H8zM16 8V3H4v13h4"/>',
+  amico: '<circle cx="10" cy="8" r="4"/><path d="M2.500 20.500c.5-4.700 3-6.500 7.500-6.500 1.300 0 2.500.2 3.500.5M18 13v8M14 17h8"/>',
   scarica: '<path d="M12 3v12M7 10.500 12 15.500l5-5M4 20.500h16"/>', matita: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/>', caso: '<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18.500 4 21.500 7l-3 3M18.500 14l3 3-3 3"/>',
   pin: '<path d="M12 2.500 14.800 9l7 .6-5.300 4.600 1.600 6.800L12 17.300 5.900 21l1.600-6.800L2.200 9.600l7-.6z"/>', link: '<path d="M10 14a4 4 0 0 0 6 0l3.500-3.500a4 4 0 0 0-6-6L12 6M14 10a4 4 0 0 0-6 0L4.500 13.500a4 4 0 0 0 6 6L12 18"/>',
   nuvola: '<path d="M7 18.500a4.500 4.500 0 0 1-.5-9 6 6 0 0 1 11.500 1.500 3.800 3.800 0 0 1-.5 7.500z"/>', telefono: '<path d="M7 2.500h10v19H7zM11 18.500h2"/>',
@@ -102,6 +103,12 @@ export function strip(cuts, pb, { wr, marks = [], cls = '' } = {}) {
 const SHORT = { god: 'God', myth: 'Myth', legend: 'Leg', king: 'King', hero: 'Hero', expert: 'Exp', intermediate: 'Int', apprentice: 'App', beginner: 'Beg', newbie: '' };
 export const tierScale = () => `<div class="scale" aria-hidden="true">${[...C.TIERS].reverse().map((t) => `<span style="--c:${t.c}"><span class="full">${t.id === 'newbie' ? '' : t.n}</span><span class="abbr">${SHORT[t.id]}</span></span>`).join('')}</div>`;
 
+/** Firma di un giocatore: una riga per ogni record, alta e colorata secondo il livello. which: b tutto, c gara, l giro. */
+export function barcode(m, which = 'b', cls = '') {
+  const r = which === 'b' ? m.rows : m.rows.filter((x) => x.kind === which), w = 1000 / r.length;
+  return `<svg class="bc ${cls}" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${r.map((x, i) => { const h = x.has ? 30 + 70 * (1 - x.lv / 33) : 8; return `<rect x="${(i * w + w * 0.18).toFixed(1)}" y="${(100 - h).toFixed(1)}" width="${(w * 0.64).toFixed(1)}" height="${h.toFixed(1)}" fill="${x.has ? tierColor(x.lv) : '#2B333F'}"/>`; }).join('')}</svg>`;
+}
+
 /** Spettro grande con ago. marks: [{ms, label, cls}] */
 export function spectrum(cuts, ms, { wr, marks = [], label = 'You', id = '' } = {}) {
   const x = ms ? C.pos(cuts, ms, wr) * 100 : 0;
@@ -134,6 +141,9 @@ export const catSeg = (val, cats = [0, 1, 2]) => (cats.length < 2 ? '' : seg('ca
 /** Scelta di categoria compatta, per i filtri delle pagine. */
 export const catPick = (val) => `<label class="sel sm"><span class="vh">Category</span><select data-cat>${C.CATS.map((c) => `<option value="${c.id}"${c.id === val ? ' selected' : ''}>${c.n}</option>`).join('')}</select>${icon('giu')}</label>`;
 export const onCat = (el, fn) => el.addEventListener('change', (e) => { if (e.target.dataset.cat != null) fn(+e.target.value); });
+/** Quali record contano nella media. */
+export const AVG = { b: ['Both', 'Counting the course and the lap on every track'], c: ['Course', 'Counting only the full 3-lap times'], l: ['Lap', 'Counting only the single laps'] };
+export const avgSeg = (val) => seg('avg', Object.entries(AVG).map(([k, [n, t]]) => [k, n, t]), val, 'Times to count in the average');
 export const kindSeg = (val) => seg('kind', C.KINDS.map((k) => [k.id, k.n, k.long]), val, 'Course or lap');
 export const press = (root, name, v) => $$(`[data-seg="${name}"]`, root).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
 

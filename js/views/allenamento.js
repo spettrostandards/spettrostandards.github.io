@@ -1,8 +1,8 @@
-import * as C from '../core.js?v=2a58e5ff';
-import { store, act, pref } from '../store.js?v=2a58e5ff';
-import * as U from '../ui.js?v=2a58e5ff';
-import * as P from '../parts.js?v=2a58e5ff';
-import { readTime, saveTime, confirmBox } from '../dialogs.js?v=2a58e5ff';
+import * as C from '../core.js?v=22a1184d';
+import { store, act, pref } from '../store.js?v=22a1184d';
+import * as U from '../ui.js?v=22a1184d';
+import * as P from '../parts.js?v=22a1184d';
+import { readTime, saveTime, confirmBox } from '../dialogs.js?v=22a1184d';
 const { $ } = U;
 const KEY = 'spettro.ses';
 const keep = (s) => { try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* niente */ } };

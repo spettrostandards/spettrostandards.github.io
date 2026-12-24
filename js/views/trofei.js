@@ -1,6 +1,6 @@
-import * as C from '../core.js?v=2a58e5ff';
-import { store } from '../store.js?v=2a58e5ff';
-import * as U from '../ui.js?v=2a58e5ff';
+import * as C from '../core.js?v=22a1184d';
+import { store } from '../store.js?v=22a1184d';
+import * as U from '../ui.js?v=22a1184d';
 const { $ } = U;
 let show = 'tutti';
 

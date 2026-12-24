@@ -1,9 +1,9 @@
-import * as C from '../core.js?v=2a58e5ff';
-import { TRACKS, STD, META } from '../data.js?v=2a58e5ff';
-import { store, pref } from '../store.js?v=2a58e5ff';
-import * as U from '../ui.js?v=2a58e5ff';
-import * as P from '../parts.js?v=2a58e5ff';
-import { avgBlock } from './plancia.js?v=2a58e5ff';
+import * as C from '../core.js?v=22a1184d';
+import { TRACKS, STD, META } from '../data.js?v=22a1184d';
+import { store, pref } from '../store.js?v=22a1184d';
+import * as U from '../ui.js?v=22a1184d';
+import * as P from '../parts.js?v=22a1184d';
+import { avgBlock } from './plancia.js?v=22a1184d';
 const { $ } = U;
 
 function trendChart(pts) {

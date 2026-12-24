@@ -1,9 +1,9 @@
 // Tempi portati dal vecchio indirizzo del sito, dentro il link (#moved=…).
 // Un link lo puo' scrivere chiunque: quello che arriva si ripulisce e si unisce solo se il giocatore dice di si'.
-import * as C from './core.js?v=2a58e5ff';
-import { store, act } from './store.js?v=2a58e5ff';
-import { confirmBox } from './dialogs.js?v=2a58e5ff';
-import * as U from './ui.js?v=2a58e5ff';
+import * as C from './core.js?v=22a1184d';
+import { store, act } from './store.js?v=22a1184d';
+import { confirmBox } from './dialogs.js?v=22a1184d';
+import * as U from './ui.js?v=22a1184d';
 
 const DONE = 'spettro.arrivo', MAX = 3e6;
 
@@ -27,7 +27,7 @@ export async function arriving() {
 export async function bring(x) {
   if (!x) return;
   const cur = store.state, m = C.mergeStates(cur, x.state), n = Object.values(x.state.tracks).reduce((a, t) => a + Object.keys(t.pb).length, 0);
-  if (!['tracks', 'ghosts', 'goals', 'rivals', 'sessions'].some((k) => JSON.stringify(m[k]) !== JSON.stringify(cur[k])) && Object.keys(m.profile).every((k) => m.profile[k] === cur.profile[k])) return;
+  if (!['tracks', 'goals', 'rivals', 'friends', 'sessions'].some((k) => JSON.stringify(m[k]) !== JSON.stringify(cur[k])) && Object.keys(m.profile).every((k) => m.profile[k] === cur.profile[k])) return;
   if (!await confirmBox('Bring your times here?', `The old address of this site has ${n ? U.plural(n, 'time', 'times') : 'a profile'} saved only on this device. Do you want ${n > 1 ? 'them' : 'it'} here too?`, 'Bring here')) return;
   act({ type: 'merge', state: x.state });
   try { localStorage.setItem(DONE, x.key); } catch { /* si chiedera' di nuovo */ }

@@ -1,8 +1,8 @@
 // Finestre: nuovo tempo, ricerca, conferme, lampo di livello raggiunto.
-import * as C from './core.js?v=2a58e5ff';
-import { TRACKS } from './data.js?v=2a58e5ff';
-import { store, act, setTime, pref } from './store.js?v=2a58e5ff';
-import * as U from './ui.js?v=2a58e5ff';
+import * as C from './core.js?v=22a1184d';
+import { TRACKS } from './data.js?v=22a1184d';
+import { store, act, setTime, pref } from './store.js?v=22a1184d';
+import * as U from './ui.js?v=22a1184d';
 const { $, $$, esc } = U;
 
 let onClose = null;
@@ -151,8 +151,10 @@ export function openSearch(start = '') {
     if (!q.value.trim()) {
       box.innerHTML = `<p class="hint">Try one of these:</p><div class="chips">${['hero a rainbow road', 'lc 1:12.500', 'myth', 'star cup', 'expert d daisy lap', 'training'].map((x) => `<button type="button" data-try="${x}">${x}</button>`).join('')}</div>`; return;
     }
+    // un testo che puo' essere un nome utente porta anche alla ricerca dei giocatori
+    const nm = q.value.trim(); if (store.canFind && nm.length < 25 && !/[:]/.test(nm)) res = [...res, { type: 'page', title: `Players called “${nm}”`, sub: 'Search by username', go: `friends-${encodeURIComponent(nm)}`, ic: 'friends' }];
     box.innerHTML = res.length ? res.map((r) => {
-      const lvl = r.lv != null ? `<i class="dot" style="--c:${U.tierColor(r.lv)}"></i>` : r.type === 'track' ? U.cupIcon(C.trackById[r.id].cup) : U.icon(r.go);
+      const lvl = r.lv != null ? `<i class="dot" style="--c:${U.tierColor(r.lv)}"></i>` : r.type === 'track' ? U.cupIcon(C.trackById[r.id].cup) : U.icon(r.ic || r.go);
       return `<a href="#${r.go}" role="option">${lvl}<span><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span>${r.done ? `<em class="good">${U.icon('ok')} done</em>` : U.icon('dx')}</a>`;
     }).join('') : `<p class="none">Nothing for “${esc(q.value)}”. Try a track abbreviation (LC, rBC3) or a level (King C).</p>`;
     mark();
